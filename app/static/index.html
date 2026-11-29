@@ -15,8 +15,12 @@
       <button id="saved-toggle" class="saved-toggle" type="button" aria-expanded="false" aria-controls="saved-panel">收藏 <span id="saved-count">0</span></button>
     </header>
     <section id="saved-panel" class="saved-panel" hidden aria-label="收藏的單字">
-      <div class="saved-panel-heading"><strong>我的收藏</strong><button id="saved-close" class="text-button" type="button">收起</button></div>
+      <div class="saved-panel-heading"><strong>我的收藏 <span id="saved-count-label" class="muted"></span></strong><button id="saved-close" class="text-button" type="button">收起</button></div>
+      <div class="saved-controls">
+        <label for="saved-sort">排序<select id="saved-sort"><option value="newest">最近收藏</option><option value="oldest">最早收藏</option><option value="word-asc">單字 A–Z</option><option value="word-desc">單字 Z–A</option></select></label>
+      </div>
       <div id="saved-words" class="word-chips"></div>
+      <nav id="saved-pagination" class="saved-pagination" aria-label="收藏單字分頁"></nav>
     </section>
     <section class="hero" aria-labelledby="page-title">
       <p class="eyebrow">ENGLISH WORD LOOKUP</p>
@@ -27,8 +31,8 @@
         <input id="word-input" name="word" type="search" maxlength="60" placeholder="輸入英文單字或片語" autocomplete="off" required>
         <button id="search-button" type="submit">查詢單字 <span aria-hidden="true">→</span></button>
         <div class="form-options">
-          <label><input id="include-synonyms" type="checkbox"> 同時比較同義字</label>
-          <label><input id="include-word-family" type="checkbox"> 查看同字根詞性</label>
+          <label><input id="include-synonyms" type="checkbox" checked> 同時比較同義字</label>
+          <label><input id="include-word-family" type="checkbox" checked> 查看同字根詞性</label>
         </div>
       </form>
       <p class="search-hint">例如：beautiful、thought、take care of</p>

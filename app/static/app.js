@@ -9,6 +9,7 @@ const RECENT_KEY = "myenglish-dic-recent-v1";
 const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 const readList = (key) => { try { const value = JSON.parse(localStorage.getItem(key) || "[]"); return Array.isArray(value) ? value : []; } catch { return []; } };
 let savedCache = readList(SAVED_KEY);
+let savedPage = 0;
 const savedWords = () => savedCache;
 const isSaved = (word) => savedWords().some((item) => item.word.toLocaleLowerCase() === word.toLocaleLowerCase());
 
@@ -45,8 +46,9 @@ async function syncSavedWords() {
         // Ignore invalid legacy entries and continue migrating the remaining words.
       }
     }
-    serverWords = (await savedApi("/api/saved")).words;
-    setSavedWords(serverWords.map((word) => ({ word })));
+    const latest = await savedApi("/api/saved");
+    serverWords = latest.words;
+    setSavedWords(latest.items || serverWords.map((word) => ({ word })));
     return true;
   } catch (error) {
     renderSaved();
@@ -61,11 +63,29 @@ function linkWords(sentence) {
 }
 
 function renderSaved() {
-  const words = savedWords();
+  const sort = document.querySelector("#saved-sort").value;
+  const words = [...savedWords()].sort((a, b) => {
+    if (sort === "word-asc" || sort === "word-desc") {
+      const comparison = a.word.localeCompare(b.word, "en", { sensitivity: "base" });
+      return sort === "word-asc" ? comparison : -comparison;
+    }
+    const comparison = String(a.saved_at || "").localeCompare(String(b.saved_at || ""));
+    return sort === "oldest" ? comparison : -comparison;
+  });
+  const pageSize = 20;
+  const pageCount = Math.ceil(words.length / pageSize);
+  savedPage = Math.min(savedPage, Math.max(0, pageCount - 1));
+  const visible = words.slice(savedPage * pageSize, (savedPage + 1) * pageSize);
   document.querySelector("#saved-count").textContent = String(words.length);
-  document.querySelector("#saved-words").innerHTML = words.length
-    ? words.map((item) => `<button class="word-chip" type="button" data-word="${escapeHTML(item.word)}">${escapeHTML(item.word)}</button>`).join("")
+  document.querySelector("#saved-count-label").textContent = words.length ? `· ${words.length} 個` : "";
+  document.querySelector("#saved-words").innerHTML = visible.length
+    ? visible.map((item) => `<button class="word-chip" type="button" data-word="${escapeHTML(item.word)}">${escapeHTML(item.word)}</button>`).join("")
     : `<span class="muted">還沒有收藏單字。</span>`;
+  const pagination = document.querySelector("#saved-pagination");
+  pagination.hidden = pageCount <= 1;
+  pagination.innerHTML = pageCount > 1
+    ? `<button class="text-button" type="button" data-saved-page="${savedPage - 1}" ${savedPage === 0 ? "disabled" : ""}>上一頁</button><span aria-live="polite">第 ${savedPage + 1} / ${pageCount} 頁</span><button class="text-button" type="button" data-saved-page="${savedPage + 1}" ${savedPage >= pageCount - 1 ? "disabled" : ""}>下一頁</button>`
+    : "";
 }
 
 function renderRecent() {
@@ -142,6 +162,17 @@ document.querySelector("#saved-close").addEventListener("click", () => {
   savedPanel.hidden = true;
   document.querySelector("#saved-toggle").setAttribute("aria-expanded", "false");
 });
+document.querySelector("#saved-sort").addEventListener("change", () => {
+  savedPage = 0;
+  renderSaved();
+});
+document.querySelector("#saved-pagination").addEventListener("click", (event) => {
+  const pageButton = event.target.closest("[data-saved-page]");
+  if (!pageButton || pageButton.disabled) return;
+  savedPage = Number(pageButton.dataset.savedPage);
+  renderSaved();
+  document.querySelector(".saved-panel-heading").scrollIntoView({ behavior: "smooth", block: "nearest" });
+});
 result.addEventListener("click", async (event) => {
   const candidate = event.target.closest("[data-word]");
   if (candidate) return lookup(candidate.dataset.word);
@@ -163,7 +194,8 @@ result.addEventListener("click", async (event) => {
       }
       const next = currentlySaved
         ? savedWords().filter((item) => item.word.toLocaleLowerCase() !== word.toLocaleLowerCase())
-        : [{ word }, ...savedWords()];
+        : [{ word, saved_at: new Date().toISOString() }, ...savedWords()];
+      savedPage = 0;
       setSavedWords(next);
       statusBox.hidden = true;
     } catch (error) {

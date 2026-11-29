@@ -400,9 +400,12 @@ def health() -> dict:
 def list_saved_words() -> dict:
     with connect() as db:
         rows = db.execute(
-            "SELECT word FROM saved_words ORDER BY saved_at DESC"
+            "SELECT word, saved_at FROM saved_words ORDER BY saved_at DESC"
         ).fetchall()
-    return {"words": [row["word"] for row in rows]}
+    return {
+        "words": [row["word"] for row in rows],
+        "items": [{"word": row["word"], "saved_at": row["saved_at"]} for row in rows],
+    }
 
 
 @app.post("/api/saved")
