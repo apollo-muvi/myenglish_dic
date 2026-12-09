@@ -77,6 +77,17 @@ button, input { font: inherit; }
 .empty-similar, .muted { color: var(--muted); font-size: 14px; }
 .extra-section { margin-top: 26px; padding-top: 4px; border-top: 1px solid var(--line); }
 .extra-section .section-title { margin-top: 18px; }
+.formation-section { padding-top: 8px; }
+.morpheme-chain { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0; }
+.morpheme-part { display: grid; gap: 3px; min-width: 58px; padding: 9px 12px; border: 1px solid #d9e7dd; border-radius: 11px; color: var(--green-dark); background: #f5faf6; text-align: center; }
+.morpheme-part strong { font-size: 17px; }
+.morpheme-part small { color: var(--muted); font-size: 11px; }
+.morpheme-plus { color: var(--green); font-weight: 750; }
+.formation-grid { margin: 12px 0; }
+.formation-copy { margin: 9px 0; line-height: 1.65; }
+.formation-copy strong { color: var(--green-dark); }
+.formation-confidence { color: var(--muted); font-size: 12px; line-height: 1.55; }
+.formation-error { color: #704b15; }
 .extra-intro { color: var(--muted); line-height: 1.6; }
 .extra-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .extra-card { min-width: 0; padding: 14px; border: 1px solid var(--line); border-radius: 13px; background: #fbfcfa; }

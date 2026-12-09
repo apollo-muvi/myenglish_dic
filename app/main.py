@@ -294,6 +294,61 @@ def lookup_word_family(word: str) -> dict:
     return {"forms": forms}
 
 
+def lookup_word_formation(word: str) -> dict:
+    result = request_model_json(
+        "You are a careful English morphology and etymology dictionary for Taiwanese learners. "
+        "Return JSON only with keys: segments (array of 1-8 objects with form, type, meaning_zh, "
+        "note_zh), formation_zh, etymology_zh, mnemonic_zh, confidence, confidence_note_zh. "
+        "Each segment type must be prefix, root, suffix, or base. Explain modern word formation and "
+        "historical etymology separately. Do not force a segmentation when the word is not transparently "
+        "formed from meaningful parts; say so and use one base segment if needed. Distinguish related "
+        "forms from true morphemes, explain spelling changes, and never invent an etymology. Use "
+        "Traditional Chinese for explanations. confidence must be high, medium, or low; explain uncertainty.",
+        f"Analyze the word: {word}. Include a concise, useful memory aid. Prefer a learner-friendly "
+        "segmentation such as ex- + curs(e) + -ion when appropriate, while explaining any spelling notation.",
+        "word_formation",
+    )
+    segments = result.get("segments")
+    fields = ("form", "type", "meaning_zh", "note_zh")
+    if (
+        not isinstance(segments, list)
+        or not 1 <= len(segments) <= 8
+        or any(
+            not isinstance(item, dict)
+            or any(
+                not isinstance(item.get(key), str) or not item[key].strip()
+                for key in fields
+            )
+            or item["type"] not in {"prefix", "root", "suffix", "base"}
+            for item in segments
+        )
+        or any(
+            not isinstance(result.get(key), str) or not result[key].strip()
+            for key in (
+                "formation_zh",
+                "etymology_zh",
+                "mnemonic_zh",
+                "confidence_note_zh",
+            )
+        )
+        or result.get("confidence") not in {"high", "medium", "low"}
+    ):
+        raise HTTPException(502, "單字組成分析格式不完整，請重試。")
+    return {
+        "segments": segments,
+        **{
+            key: result[key]
+            for key in (
+                "formation_zh",
+                "etymology_zh",
+                "mnemonic_zh",
+                "confidence",
+                "confidence_note_zh",
+            )
+        },
+    }
+
+
 def spelling_suggestions(word: str) -> list[str]:
     if " " in word or len(word) > 24:
         return []
@@ -471,4 +526,20 @@ def lookup(payload: LookupInput) -> dict:
         reserve_daily_request()
         entry["word_family"] = lookup_word_family(word)
         save_record(word, entry, suggestions)
-    return {"entry": entry, "similar_spelling": suggestions, "cached": bool(cached)}
+    word_formation_error = ""
+    if not entry.get("word_formation"):
+        try:
+            reserve_daily_request()
+            entry["word_formation"] = lookup_word_formation(word)
+            save_record(word, entry, suggestions)
+        except HTTPException as exc:
+            word_formation_error = str(exc.detail)
+            logger.info(
+                "Word formation unavailable word=%s status=%s", key, exc.status_code
+            )
+    return {
+        "entry": entry,
+        "similar_spelling": suggestions,
+        "cached": bool(cached),
+        "word_formation_error": word_formation_error,
+    }
