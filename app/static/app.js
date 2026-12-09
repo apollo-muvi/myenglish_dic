@@ -136,6 +136,14 @@ function renderEntry(data) {
   result.innerHTML = `<article class="card"><div class="word-heading"><div><p class="part-of-speech">${escapeHTML(entry.part_of_speech)}</p><h2>${escapeHTML(word)}</h2></div><button class="save-button ${isSaved(input.value.trim()) ? "is-saved" : ""}" type="button" data-save-word="${escapeHTML(input.value.trim())}">${isSaved(input.value.trim()) ? "★ 已收藏" : "☆ 收藏"}</button></div><div class="pronunciation-row"><span>英式 ${escapeHTML(entry.pronunciation_uk)}<br>美式 ${escapeHTML(entry.pronunciation_us)}</span><div class="pronunciation-actions"><button class="audio-button" type="button" data-speak="${escapeHTML(word)}" data-accent="uk">▶ 英式</button><button class="audio-button" type="button" data-speak="${escapeHTML(word)}" data-accent="us">▶ 美式</button></div></div><p class="definition-en">${escapeHTML(entry.definition_en)}</p><p class="definition-zh">${escapeHTML(entry.definition_zh)}</p>${formationMarkup}<h3 class="section-title">生活例句 · 點字繼續查詢</h3><ol class="examples">${examples}</ol><h3 class="section-title">拼字相近的單字</h3>${similar}${familyMarkup}${synonymMarkup}</article>`;
 }
 
+function renderSpellingSuggestions(word, data) {
+  const suggestions = data.similar_spelling || [];
+  const suggestionMarkup = suggestions.length
+    ? `<p>你是否想查以下單字？點選後可直接查詢。</p><div class="word-chips">${suggestions.map((suggestion) => `<button class="word-chip" type="button" data-word="${escapeHTML(suggestion)}">${escapeHTML(suggestion)}</button>`).join("")}</div>`
+    : `<p class="empty-similar">目前沒有找到拼字相近的常用單字，請確認拼字後再試。</p>`;
+  result.innerHTML = `<article class="card spelling-suggestion-card"><p class="eyebrow">WORD NOT FOUND</p><h2>找不到「${escapeHTML(word)}」</h2><p>${escapeHTML(data.lookup_error || "沒有找到完整的單字詞條。")}</p>${suggestionMarkup}</article>`;
+}
+
 async function lookup(word) {
   input.value = word;
   statusBox.hidden = true;
@@ -147,6 +155,10 @@ async function lookup(word) {
     const response = await fetch("/api/lookup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ word, include_synonyms: document.querySelector("#include-synonyms").checked, include_word_family: document.querySelector("#include-word-family").checked }) });
     const data = await response.json();
     if (!response.ok) throw new Error(data.detail || "查詢失敗，請稍後重試。");
+    if (data.suggestions_only) {
+      renderSpellingSuggestions(word, data);
+      return;
+    }
     rememberWord(word);
     renderEntry(data);
   } catch (error) {

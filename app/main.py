@@ -25,6 +25,10 @@ OPENROUTER_BASE_URL = os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/ap
 DAILY_LOOKUP_LIMIT = int(os.getenv("DAILY_LOOKUP_LIMIT", "100"))
 DATAMUSE_BASE_URL = "https://api.datamuse.com/words"
 MAX_SPELLING_SUGGESTIONS = 12
+INCOMPLETE_ENTRY_ERRORS = {
+    "字典服務回傳的內容不完整，請重試。",
+    "字典服務未提供完整且正確排序的例句，請重試。",
+}
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
@@ -356,6 +360,10 @@ def spelling_suggestions(word: str) -> list[str]:
     for index in range(len(word)):
         patterns.add(word[:index] + "?" + word[index + 1 :])
         patterns.add(word[:index] + "?" + word[index:])
+        if index + 1 < len(word) and word[index] != word[index + 1]:
+            patterns.add(
+                word[:index] + word[index + 1] + word[index] + word[index + 2 :]
+            )
     patterns.add(word + "?")
     patterns.add("?" + word)
 
@@ -376,6 +384,19 @@ def spelling_suggestions(word: str) -> list[str]:
         responses = list(pool.map(fetch, sorted(patterns)))
 
     def edit_distance(left: str, right: str) -> int:
+        if len(left) == len(right):
+            differences = [
+                index
+                for index, (left_char, right_char) in enumerate(zip(left, right))
+                if left_char != right_char
+            ]
+            if (
+                len(differences) == 2
+                and differences[1] == differences[0] + 1
+                and left[differences[0]] == right[differences[1]]
+                and left[differences[1]] == right[differences[0]]
+            ):
+                return 1
         previous = list(range(len(right) + 1))
         for row, left_char in enumerate(left, start=1):
             current = [row]
@@ -426,7 +447,7 @@ def spelling_suggestions(word: str) -> list[str]:
     return [item[0] for item in ranked[:MAX_SPELLING_SUGGESTIONS]]
 
 
-def save_record(word: str, entry: dict, suggestions: list[str]) -> None:
+def save_record(word: str, entry: dict | None, suggestions: list[str]) -> None:
     key = word.casefold()
     payload = {"entry": entry, "similar_spelling": suggestions}
     with connect() as db:
@@ -439,6 +460,18 @@ def save_record(word: str, entry: dict, suggestions: list[str]) -> None:
                 datetime.now(timezone.utc).isoformat(),
             ),
         )
+
+
+def spelling_suggestions_response(
+    word: str, suggestions: list[str], cached: bool
+) -> dict:
+    return {
+        "entry": None,
+        "similar_spelling": suggestions,
+        "cached": cached,
+        "suggestions_only": True,
+        "lookup_error": f"找不到「{word}」的完整單字詞條。",
+    }
 
 
 @app.get("/", include_in_schema=False)
@@ -499,6 +532,8 @@ def lookup(payload: LookupInput) -> dict:
         if isinstance(stored, dict) and "entry" in stored:
             entry = stored["entry"]
             suggestions = stored.get("similar_spelling", [])
+            if entry is None:
+                return spelling_suggestions_response(word, suggestions, cached=True)
         else:  # Upgrade entries created before spelling candidates were persisted.
             legacy_record = True
             entry = stored
@@ -507,7 +542,15 @@ def lookup(payload: LookupInput) -> dict:
         if not OPENROUTER_API_KEY:
             raise HTTPException(503, "尚未設定字典服務的模型 API 金鑰。")
         reserve_daily_request()
-        entry = lookup_with_model(word)
+        try:
+            entry = lookup_with_model(word)
+        except HTTPException as exc:
+            if str(exc.detail) not in INCOMPLETE_ENTRY_ERRORS:
+                raise
+            suggestions = spelling_suggestions(word)
+            if suggestions:
+                save_record(word, None, suggestions)
+            return spelling_suggestions_response(word, suggestions, cached=False)
         suggestions = spelling_suggestions(word)
         save_record(word, entry, suggestions)
     if legacy_record and not (payload.include_synonyms or payload.include_word_family):

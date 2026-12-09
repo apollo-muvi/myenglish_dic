@@ -52,6 +52,8 @@ button, input { font: inherit; }
 .word-chip:hover, .word-chip:focus-visible, .recent-chip:hover, .recent-chip:focus-visible { border-color: var(--green); background: #eaf4ed; }
 .results { display: grid; gap: 16px; }
 .card { padding: clamp(20px, 5vw, 34px); border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: 0 8px 28px #1b3a2108; }
+.spelling-suggestion-card h2 { margin: 0 0 10px; font-size: clamp(24px, 5vw, 34px); }
+.spelling-suggestion-card > p { line-height: 1.6; }
 .word-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .part-of-speech { margin: 0 0 5px; color: var(--green); font-size: 12px; font-weight: 750; text-transform: uppercase; letter-spacing: .08em; }
 .word-heading h2 { margin: 0; font-size: clamp(30px, 7vw, 42px); overflow-wrap: anywhere; }
