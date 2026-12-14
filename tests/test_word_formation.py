@@ -51,6 +51,19 @@ class WordFormationCacheTests(unittest.TestCase):
         self.assertEqual(second["entry"]["word_formation"], formation)
         self.assertEqual(analyze.call_count, 1)
 
+    def test_invoice_and_stationary_do_not_receive_forced_false_segmentation(self):
+        invoice = main.lookup_word_formation("invoice")
+        stationary = main.lookup_word_formation("stationary")
+
+        self.assertEqual(invoice["status"], "no_reliable_analysis")
+        self.assertEqual(invoice["segments"], [])
+        self.assertIn("in-", invoice["formation_zh"])
+        self.assertEqual(stationary["status"], "no_reliable_analysis")
+        self.assertEqual(stationary["segments"], [])
+        self.assertIn("sta + tion + ary", stationary["formation_zh"])
+        self.assertNotEqual(invoice["etymology_zh"], stationary["etymology_zh"])
+        self.assertIn("reference", invoice["etymology_source"])
+
     def test_analysis_failure_keeps_entry_available_and_can_be_retried(self):
         entry = {
             "word": "procurement",

@@ -6,12 +6,13 @@
   <meta name="theme-color" content="#f5f7f2">
   <meta name="description" content="查詢英文單字、發音、例句、同義字與拼字相近的單字。">
   <title>My English Dictionary</title>
-  <link rel="stylesheet" href="/static/style.css?v=misspelled-word-v1">
+  <link rel="stylesheet" href="/static/style.css?v=vocabulary-network-2d1">
 </head>
 <body>
   <main class="page-shell">
     <header class="brand">
       <a href="/" aria-label="My English Dictionary 首頁"><span class="brand-mark">M</span><span>My English Dictionary</span></a>
+      <p id="usage-quota" class="usage-quota" aria-live="polite">正在載入今日模型額度…</p>
       <button id="saved-toggle" class="saved-toggle" type="button" aria-expanded="false" aria-controls="saved-panel">收藏 <span id="saved-count">0</span></button>
     </header>
     <section id="saved-panel" class="saved-panel" hidden aria-label="收藏的單字">
@@ -37,11 +38,21 @@
       </form>
       <p class="search-hint">例如：beautiful、thought、take care of</p>
       <div id="recent-words" class="recent-words" aria-label="最近查詢"></div>
+      <details class="local-explorer">
+        <summary>構詞關聯探索：從單字查字首、字根或字尾</summary>
+        <form id="morphology-form" class="search-form local-search-form">
+          <label class="sr-only" for="morphology-term">輸入要探索的英文單字</label>
+          <input id="morphology-term" maxlength="60" placeholder="例如 scribe、transportation" required>
+          <select id="morphology-kind" aria-label="構詞搜尋類型"><option value="prefix">字首</option><option value="root">字根</option><option value="suffix">字尾</option><option value="word_family">詞族</option></select>
+          <button type="submit">探索關聯</button>
+        </form>
+        <div id="morphology-results" class="network-content" aria-live="polite"></div>
+      </details>
     </section>
     <section id="status" class="status" aria-live="polite" hidden></section>
     <section id="result" class="results" aria-live="polite"></section>
     <footer>Dictionary · 拼字候選由 Datamuse 提供</footer>
   </main>
-  <script src="/static/app.js?v=misspelled-word-v1" defer></script>
+  <script src="/static/app.js?v=vocabulary-network-2e1" defer></script>
 </body>
 </html>

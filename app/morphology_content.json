@@ -1,0 +1,366 @@
+{
+  "schema_version": 1,
+  "groups": [
+    {
+      "morpheme_id": "port",
+      "morpheme_type": "root",
+      "spelling_variants": [
+        "port",
+        "portat",
+        "portation"
+      ],
+      "core_meaning": "carry",
+      "modern_morphology": {
+        "status": "unverified",
+        "note": "Candidate teaching group; verify formation and semantic contribution word by word."
+      },
+      "historical_etymology": {
+        "status": "unverified",
+        "note": "Historical relation kept separate from productive modern morphology."
+      },
+      "example_words": [
+        "import",
+        "export",
+        "transport",
+        "portable"
+      ],
+      "source_reference": [
+        {
+          "url": "https://www.etymonline.com/word/transport",
+          "accessed_at": "2026-12-14",
+          "type": "etymology_reference"
+        }
+      ],
+      "verification_status": "unverified",
+      "version": 1,
+      "updated_at": "2026-12-14T00:00:00Z"
+    },
+    {
+      "morpheme_id": "spect",
+      "morpheme_type": "root",
+      "spelling_variants": [
+        "spect",
+        "spic"
+      ],
+      "core_meaning": "look",
+      "modern_morphology": {
+        "status": "unverified",
+        "note": "Candidate teaching group; verify formation and semantic contribution word by word."
+      },
+      "historical_etymology": {
+        "status": "unverified",
+        "note": "Historical relation kept separate from productive modern morphology."
+      },
+      "example_words": [
+        "inspect",
+        "respect",
+        "spectator",
+        "prospect"
+      ],
+      "source_reference": [
+        {
+          "url": "https://www.etymonline.com/word/inspect",
+          "accessed_at": "2026-12-14",
+          "type": "etymology_reference"
+        }
+      ],
+      "verification_status": "unverified",
+      "version": 1,
+      "updated_at": "2026-12-14T00:00:00Z"
+    },
+    {
+      "morpheme_id": "tract",
+      "morpheme_type": "root",
+      "spelling_variants": [
+        "tract",
+        "tractat"
+      ],
+      "core_meaning": "draw or pull",
+      "modern_morphology": {
+        "status": "unverified",
+        "note": "Candidate teaching group; verify formation and semantic contribution word by word."
+      },
+      "historical_etymology": {
+        "status": "unverified",
+        "note": "Historical relation kept separate from productive modern morphology."
+      },
+      "example_words": [
+        "attract",
+        "contract",
+        "extract",
+        "subtract"
+      ],
+      "source_reference": [
+        {
+          "url": "https://www.etymonline.com/word/contract",
+          "accessed_at": "2026-12-14",
+          "type": "etymology_reference"
+        }
+      ],
+      "verification_status": "unverified",
+      "version": 1,
+      "updated_at": "2026-12-14T00:00:00Z"
+    },
+    {
+      "morpheme_id": "form",
+      "morpheme_type": "root",
+      "spelling_variants": [
+        "form",
+        "form(e)"
+      ],
+      "core_meaning": "shape or form",
+      "modern_morphology": {
+        "status": "unverified",
+        "note": "Candidate teaching group; verify formation and semantic contribution word by word."
+      },
+      "historical_etymology": {
+        "status": "unverified",
+        "note": "Historical relation kept separate from productive modern morphology."
+      },
+      "example_words": [
+        "form",
+        "reform",
+        "transform",
+        "formation"
+      ],
+      "source_reference": [
+        {
+          "url": "https://www.etymonline.com/word/form",
+          "accessed_at": "2026-12-14",
+          "type": "etymology_reference"
+        }
+      ],
+      "verification_status": "unverified",
+      "version": 1,
+      "updated_at": "2026-12-14T00:00:00Z"
+    },
+    {
+      "morpheme_id": "dict",
+      "morpheme_type": "root",
+      "spelling_variants": [
+        "dict",
+        "dic"
+      ],
+      "core_meaning": "say or declare",
+      "modern_morphology": {
+        "status": "unverified",
+        "note": "Candidate teaching group; verify formation and semantic contribution word by word."
+      },
+      "historical_etymology": {
+        "status": "unverified",
+        "note": "Historical relation kept separate from productive modern morphology."
+      },
+      "example_words": [
+        "predict",
+        "dictate",
+        "contradict",
+        "dictionary"
+      ],
+      "source_reference": [
+        {
+          "url": "https://www.etymonline.com/word/predict",
+          "accessed_at": "2026-12-14",
+          "type": "etymology_reference"
+        }
+      ],
+      "verification_status": "unverified",
+      "version": 1,
+      "updated_at": "2026-12-14T00:00:00Z"
+    },
+    {
+      "morpheme_id": "struct",
+      "morpheme_type": "root",
+      "spelling_variants": [
+        "struct",
+        "stru"
+      ],
+      "core_meaning": "build",
+      "modern_morphology": {
+        "status": "unverified",
+        "note": "Candidate teaching group; verify formation and semantic contribution word by word."
+      },
+      "historical_etymology": {
+        "status": "unverified",
+        "note": "Historical relation kept separate from productive modern morphology."
+      },
+      "example_words": [
+        "construct",
+        "structure",
+        "instruct",
+        "destruction"
+      ],
+      "source_reference": [
+        {
+          "url": "https://www.etymonline.com/word/construct",
+          "accessed_at": "2026-12-14",
+          "type": "etymology_reference"
+        }
+      ],
+      "verification_status": "unverified",
+      "version": 1,
+      "updated_at": "2026-12-14T00:00:00Z"
+    },
+    {
+      "morpheme_id": "rupt",
+      "morpheme_type": "root",
+      "spelling_variants": [
+        "rupt",
+        "rup"
+      ],
+      "core_meaning": "break",
+      "modern_morphology": {
+        "status": "unverified",
+        "note": "Candidate teaching group; verify formation and semantic contribution word by word."
+      },
+      "historical_etymology": {
+        "status": "unverified",
+        "note": "Historical relation kept separate from productive modern morphology."
+      },
+      "example_words": [
+        "interrupt",
+        "erupt",
+        "disrupt",
+        "rupture"
+      ],
+      "source_reference": [
+        {
+          "url": "https://www.etymonline.com/word/interrupt",
+          "accessed_at": "2026-12-14",
+          "type": "etymology_reference"
+        }
+      ],
+      "verification_status": "unverified",
+      "version": 1,
+      "updated_at": "2026-12-14T00:00:00Z"
+    },
+    {
+      "morpheme_id": "tele",
+      "morpheme_type": "prefix",
+      "spelling_variants": [
+        "tele-",
+        "tel-"
+      ],
+      "core_meaning": "far or over a distance",
+      "modern_morphology": {
+        "status": "unverified",
+        "note": "Candidate affix family; verify each word and its current segmentation independently."
+      },
+      "historical_etymology": {
+        "status": "unverified",
+        "note": "Historical relationship stored separately; do not infer from spelling alone."
+      },
+      "example_words": [
+        "telephone",
+        "teleconference",
+        "telecommute",
+        "telemedicine"
+      ],
+      "source_reference": [
+        {
+          "url": "https://www.etymonline.com/word/tele-",
+          "accessed_at": "2026-12-14",
+          "type": "etymology_reference"
+        }
+      ],
+      "verification_status": "unverified",
+      "version": 1,
+      "updated_at": "2026-12-14T00:00:00Z"
+    },
+    {
+      "morpheme_id": "micro",
+      "morpheme_type": "prefix",
+      "spelling_variants": [
+        "micro-"
+      ],
+      "core_meaning": "small; microscopic",
+      "modern_morphology": {
+        "status": "unverified",
+        "note": "Candidate affix family; verify each word and its current segmentation independently."
+      },
+      "historical_etymology": {
+        "status": "unverified",
+        "note": "Historical relationship stored separately; do not infer from spelling alone."
+      },
+      "example_words": [
+        "microphone",
+        "microscope",
+        "microprocessor",
+        "microeconomics"
+      ],
+      "source_reference": [
+        {
+          "url": "https://www.etymonline.com/word/micro-",
+          "accessed_at": "2026-12-14",
+          "type": "etymology_reference"
+        }
+      ],
+      "verification_status": "unverified",
+      "version": 1,
+      "updated_at": "2026-12-14T00:00:00Z"
+    },
+    {
+      "morpheme_id": "geo",
+      "morpheme_type": "prefix",
+      "spelling_variants": [
+        "geo-"
+      ],
+      "core_meaning": "earth or the Earth",
+      "modern_morphology": {
+        "status": "unverified",
+        "note": "Candidate affix family; verify each word and its current segmentation independently."
+      },
+      "historical_etymology": {
+        "status": "unverified",
+        "note": "Historical relationship stored separately; do not infer from spelling alone."
+      },
+      "example_words": [
+        "geography",
+        "geology",
+        "geospatial",
+        "geopolitical"
+      ],
+      "source_reference": [
+        {
+          "url": "https://www.etymonline.com/word/geo-",
+          "accessed_at": "2026-12-14",
+          "type": "etymology_reference"
+        }
+      ],
+      "verification_status": "unverified",
+      "version": 1,
+      "updated_at": "2026-12-14T00:00:00Z"
+    },
+    {
+      "morpheme_id": "bio",
+      "morpheme_type": "prefix",
+      "spelling_variants": [
+        "bio-"
+      ],
+      "core_meaning": "life or living organisms",
+      "modern_morphology": {
+        "status": "unverified",
+        "note": "Candidate affix family; verify each word and its current segmentation independently."
+      },
+      "historical_etymology": {
+        "status": "unverified",
+        "note": "Historical relationship stored separately; do not infer from spelling alone."
+      },
+      "example_words": [
+        "biology",
+        "biography",
+        "biotechnology",
+        "biodiversity"
+      ],
+      "source_reference": [
+        {
+          "url": "https://www.etymonline.com/word/bio-",
+          "accessed_at": "2026-12-14",
+          "type": "etymology_reference"
+        }
+      ],
+      "verification_status": "unverified",
+      "version": 1,
+      "updated_at": "2026-12-14T00:00:00Z"
+    }
+  ]
+}
