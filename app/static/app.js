@@ -272,7 +272,13 @@ async function lookup(word, fromRelation = false) {
   try {
     await savedReady;
     const response = await fetchWithTimeout("/api/lookup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ word, include_synonyms: document.querySelector("#include-synonyms").checked, include_word_family: document.querySelector("#include-word-family").checked }) }, 65000);
-    const data = await response.json();
+    let data;
+    try {
+      data = await response.json();
+    } catch {
+      if (!response.ok) throw new Error("字典服務暫時無法連線（HTTP " + response.status + "），請稍後重試。");
+      throw new Error("伺服器回應格式錯誤，請稍後重試。");
+    }
     if (requestId !== lookupRequestSequence) return;
     if (!response.ok) throw new Error(data.detail || "查詢失敗，請稍後重試。");
     if (data.suggestions_only) {
@@ -281,6 +287,13 @@ async function lookup(word, fromRelation = false) {
     }
     rememberWord(word);
     renderEntry(data);
+    const enrichmentWarnings = [];
+    if (data.synonym_error) enrichmentWarnings.push("同義字比較暫時無法載入");
+    if (data.word_family_error) enrichmentWarnings.push("同字根詞性暫時無法載入");
+    if (enrichmentWarnings.length) {
+      statusBox.textContent = "單字已查到；" + enrichmentWarnings.join("；") + "，之後可重試。";
+      statusBox.hidden = false;
+    }
   } catch (error) {
     if (requestId !== lookupRequestSequence) return;
     result.innerHTML = "";

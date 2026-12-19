@@ -1899,19 +1899,28 @@ def lookup(payload: LookupInput) -> dict:
     if legacy_record and not (payload.include_synonyms or payload.include_word_family):
         save_record(word, entry, suggestions)
 
-    if (payload.include_synonyms and not entry.get("synonym_comparison")) or (
-        payload.include_word_family and not entry.get("word_family")
-    ):
-        if not OPENROUTER_API_KEY:
-            raise HTTPException(503, "尚未設定字典服務的模型 API 金鑰。")
+    synonym_error = ""
+    word_family_error = ""
     if payload.include_synonyms and not entry.get("synonym_comparison"):
-        reserve_daily_request()
-        entry["synonym_comparison"] = lookup_synonyms(word)
-        save_record(word, entry, suggestions)
+        try:
+            reserve_daily_request()
+            entry["synonym_comparison"] = lookup_synonyms(word)
+            save_record(word, entry, suggestions)
+        except HTTPException as exc:
+            synonym_error = str(exc.detail)
+            logger.info(
+                "Synonym comparison unavailable word=%s status=%s", key, exc.status_code
+            )
     if payload.include_word_family and not entry.get("word_family"):
-        reserve_daily_request()
-        entry["word_family"] = lookup_word_family(word)
-        save_record(word, entry, suggestions)
+        try:
+            reserve_daily_request()
+            entry["word_family"] = lookup_word_family(word)
+            save_record(word, entry, suggestions)
+        except HTTPException as exc:
+            word_family_error = str(exc.detail)
+            logger.info(
+                "Word family unavailable word=%s status=%s", key, exc.status_code
+            )
     if key == "access":
         repaired = False
         for sense in entry.get("senses", []):
@@ -1961,4 +1970,6 @@ def lookup(payload: LookupInput) -> dict:
         "similar_spelling": suggestions,
         "cached": bool(cached),
         "word_formation_error": word_formation_error,
+        "synonym_error": synonym_error,
+        "word_family_error": word_family_error,
     }

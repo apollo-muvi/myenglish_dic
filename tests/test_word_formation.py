@@ -51,6 +51,49 @@ class WordFormationCacheTests(unittest.TestCase):
         self.assertEqual(second["entry"]["word_formation"], formation)
         self.assertEqual(analyze.call_count, 1)
 
+    def test_optional_enrichment_failure_keeps_core_entry_available(self):
+        entry = {
+            "word": "perspicacity",
+            "part_of_speech": "noun",
+            "pronunciation_uk": "",
+            "pronunciation_us": "",
+            "definition_en": "the ability to understand things clearly",
+            "definition_zh": "洞察力",
+            "examples": [],
+            "word_formation": {"segments": []},
+        }
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            with (
+                patch.object(main, "DB_PATH", Path(temp_dir) / "test.sqlite3"),
+                patch.object(main, "OPENROUTER_API_KEY", "test-key"),
+                patch.object(main, "reserve_daily_request"),
+                patch.object(main, "lookup_with_model", return_value=entry),
+                patch.object(main, "spelling_suggestions", return_value=[]),
+                patch.object(
+                    main,
+                    "lookup_synonyms",
+                    side_effect=main.HTTPException(502, "provider unavailable"),
+                ),
+                patch.object(
+                    main,
+                    "lookup_word_family",
+                    side_effect=main.HTTPException(502, "provider unavailable"),
+                ),
+            ):
+                main.initialize_database()
+                result = main.lookup(
+                    main.LookupInput(
+                        word="perspicacity",
+                        include_synonyms=True,
+                        include_word_family=True,
+                    )
+                )
+
+        self.assertEqual(result["entry"]["definition_zh"], "洞察力")
+        self.assertEqual(result["synonym_error"], "provider unavailable")
+        self.assertEqual(result["word_family_error"], "provider unavailable")
+
     def test_invoice_and_stationary_do_not_receive_forced_false_segmentation(self):
         invoice = main.lookup_word_formation("invoice")
         stationary = main.lookup_word_formation("stationary")
