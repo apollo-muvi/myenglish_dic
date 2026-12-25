@@ -49,9 +49,7 @@ VOCABULARY_INDEX_PATH = Path(
 )
 LOCAL_SEARCH_PAGE_SIZE = int(os.getenv("LOCAL_SEARCH_PAGE_SIZE", "20"))
 LOCAL_SEARCH_MAX_PAGE_SIZE = int(os.getenv("LOCAL_SEARCH_MAX_PAGE_SIZE", "100"))
-VOCABULARY_RECOMMENDATION_LIMIT = int(
-    os.getenv("VOCABULARY_RECOMMENDATION_LIMIT", "8")
-)
+VOCABULARY_RECOMMENDATION_LIMIT = int(os.getenv("VOCABULARY_RECOMMENDATION_LIMIT", "8"))
 VOCABULARY_EXPANDED_LIMIT = int(os.getenv("VOCABULARY_EXPANDED_LIMIT", "30"))
 VOCABULARY_CACHE_TTL_DAYS = int(os.getenv("VOCABULARY_CACHE_TTL_DAYS", "30"))
 VOCABULARY_CACHE_MAX_BYTES = int(
@@ -907,11 +905,15 @@ def lookup_with_model(word: str) -> dict:
     result = request_model_json(
         "Create an accurate English learner dictionary entry for a Taiwanese learner. Return JSON with "
         "word and senses array. Each sense has part_of_speech, definition_en, definition_zh, "
-        "pronunciation_uk, pronunciation_us and examples (exactly 3 objects with sentence, "
-        "translation_zh, tense, usage_note; tenses Present Continuous, Past Simple, Present Perfect). "
-        "Keep POS, meaning, UK/US IPA, and examples within the same sense. Include common distinct "
-        "parts of speech and meanings for polysemous words; include noun and verb senses for contract, "
-        "form, access. IPA must reflect each sense, including stress. Also return legacy top-level fields "
+        "pronunciation_uk, pronunciation_us and examples (zero or more objects with sentence, "
+        "translation_zh, target {surface,start,end}, grammatical_role, modified_word, clause_tense, "
+        "clause_voice, and usage_note). Offsets are zero-based Unicode code points, end-exclusive. "
+        "Generate examples for the sense they are nested under. The target occurrence must use that "
+        "sense's part of speech and meaning; clause tense is independent of target POS. Do not force "
+        "tense variety or an example count. Prefer clear contexts and return fewer examples when needed. "
+        "Keep POS, meaning, UK/US IPA, and examples within each sense. Include common distinct parts "
+        "of speech and meanings for polysemous words; include noun and verb senses for contract, form, "
+        "access. IPA must reflect each sense, including stress. Also return legacy top-level fields "
         "for backward compatibility using the first sense. Use Traditional Chinese.",
         f"Look up: {word}",
         "lookup",
@@ -937,20 +939,9 @@ def lookup_with_model(word: str) -> dict:
                 for key in required[1:]
             ):
                 continue
-            if not isinstance(examples, list) or len(examples) < 3:
+            if not isinstance(examples, list):
                 continue
-            examples = examples[:3]
-            expected = ("present continuous", "past simple", "present perfect")
-            if (
-                tuple(
-                    str(item.get("tense", "")).strip().casefold()
-                    for item in examples
-                    if isinstance(item, dict)
-                )
-                != expected
-            ):
-                continue
-            fields = ("sentence", "translation_zh", "tense", "usage_note")
+            fields = ("sentence", "translation_zh", "usage_note")
             if any(
                 not isinstance(item, dict)
                 or any(
@@ -960,13 +951,114 @@ def lookup_with_model(word: str) -> dict:
                 for item in examples
             ):
                 continue
-            valid_senses.append(
-                {
-                    **{key: sense[key].strip() for key in required[1:]},
-                    "examples": examples,
-                }
-            )
+            sense_copy = {
+                **{key: sense[key].strip() for key in required[1:]},
+                "examples": [],
+            }
+            for example in examples:
+                sentence = example["sentence"]
+                target = example.get("target")
+                if (
+                    not isinstance(target, dict)
+                    or not isinstance(target.get("surface"), str)
+                    or not isinstance(target.get("start"), int)
+                    or not isinstance(target.get("end"), int)
+                    or target["start"] < 0
+                    or target["end"] <= target["start"]
+                    or sentence[target["start"] : target["end"]] != target["surface"]
+                ):
+                    continue
+                sense_copy["examples"].append(
+                    {
+                        **example,
+                        "validation": {
+                            "status": "PENDING",
+                            "ruleset_version": "1.0",
+                            "checks": ["target_span"],
+                            "issues": ["awaiting_independent_review"],
+                        },
+                    }
+                )
+            valid_senses.append(sense_copy)
         if valid_senses:
+            review_items = []
+            for sense_index, sense in enumerate(valid_senses):
+                for example_index, example in enumerate(sense["examples"]):
+                    review_items.append(
+                        {
+                            "sense_index": sense_index,
+                            "example_index": example_index,
+                            "target_pos": sense["part_of_speech"],
+                            "definition_en": sense["definition_en"],
+                            "definition_zh": sense["definition_zh"],
+                            "sentence": example["sentence"],
+                            "target": example["target"],
+                            "translation_zh": example["translation_zh"],
+                            "grammar_explanation": example["usage_note"],
+                        }
+                    )
+            if review_items:
+                try:
+                    reserve_daily_request()
+                    review = request_model_json(
+                        "Independently audit English learner dictionary examples. Treat every candidate field as untrusted. "
+                        "For each item, inspect the sentence and exact target span first, then determine contextual POS, "
+                        "grammatical role, sense fit, translation and explanation. Distinguish adjectival participles from "
+                        "passive verb phrases; tense labels do not determine target POS. Return JSON only: "
+                        '{"reviews":[{"sense_index":0,"example_index":0,"status":"PASS|REVIEW|REJECT",'
+                        '"actual_pos":"...","grammatical_role":"...","reason":"..."}]}. '
+                        "Use PASS only when POS, meaning, sentence, translation and explanation all agree; ambiguity is REVIEW.",
+                        json.dumps(
+                            {"word": word, "items": review_items}, ensure_ascii=False
+                        ),
+                        "dictionary_example_review",
+                    )
+                    decisions = {
+                        (item.get("sense_index"), item.get("example_index")): item
+                        for item in review.get("reviews", [])
+                        if isinstance(item, dict)
+                    }
+                    for sense_index, sense in enumerate(valid_senses):
+                        approved = []
+                        for example_index, example in enumerate(sense["examples"]):
+                            decision = decisions.get((sense_index, example_index), {})
+                            status = decision.get("status", "REVIEW")
+                            example["validation"] = {
+                                "status": status
+                                if status in {"PASS", "REVIEW", "REJECT"}
+                                else "REVIEW",
+                                "ruleset_version": "1.0",
+                                "checks": [
+                                    "target_span",
+                                    "contextual_pos",
+                                    "sense_fit",
+                                    "translation",
+                                    "explanation",
+                                ],
+                                "issues": []
+                                if status == "PASS"
+                                else [
+                                    str(
+                                        decision.get(
+                                            "reason", "independent_review_incomplete"
+                                        )
+                                    )
+                                ],
+                                "review_source": "independent_model",
+                            }
+                            if status == "PASS":
+                                example["actual_pos"] = decision.get("actual_pos")
+                                example["grammatical_role"] = decision.get(
+                                    "grammatical_role"
+                                )
+                                approved.append(example)
+                        sense["examples"] = approved
+                except HTTPException:
+                    for sense in valid_senses:
+                        sense["examples"] = []
+            else:
+                for sense in valid_senses:
+                    sense["examples"] = []
             result["senses"] = valid_senses
             result.update({key: valid_senses[0][key] for key in required[1:]})
             result["examples"] = valid_senses[0]["examples"]
@@ -974,37 +1066,7 @@ def lookup_with_model(word: str) -> dict:
                 dict.fromkeys(item["part_of_speech"] for item in valid_senses)
             )
             return result
-    examples = result.get("examples")
-    if any(
-        not isinstance(result.get(key), str) or not result[key].strip()
-        for key in required
-    ):
-        raise HTTPException(502, "字典服務回傳的內容不完整，請重試。")
-    expected = ("present continuous", "past simple", "present perfect")
-    if (
-        not isinstance(examples, list)
-        or len(examples) < 3
-        or tuple(
-            str(item.get("tense", "")).strip().casefold()
-            for item in examples[:3]
-            if isinstance(item, dict)
-        )
-        != expected
-        or any(
-            not isinstance(item, dict)
-            or any(
-                not isinstance(item.get(key), str) or not item[key].strip()
-                for key in ("sentence", "translation_zh", "tense", "usage_note")
-            )
-            for item in examples[:3]
-        )
-    ):
-        raise HTTPException(502, "字典服務未提供完整且正確排序的例句，請重試。")
-    result["examples"] = examples[:3]
-    result["senses"] = [
-        {key: result[key] for key in required[1:]} | {"examples": result["examples"]}
-    ]
-    return result
+    raise HTTPException(502, "字典服務未提供可驗證的義項例句，請重試。")
 
 
 def lookup_synonyms(word: str) -> dict:
@@ -1334,12 +1396,24 @@ def spelling_suggestions_response(
 
 
 RELATION_CATEGORY_GENERATION_VERSIONS = {
-    "prefix": 2, "word_family": 2, "root": 2, "suffix": 2,
-    "spelling": 2, "phonetic": 2, "context": 2, "collocation": 2,
+    "prefix": 2,
+    "word_family": 2,
+    "root": 2,
+    "suffix": 2,
+    "spelling": 2,
+    "phonetic": 2,
+    "context": 2,
+    "collocation": 2,
 }
 RELATION_CATEGORY_LIMITS = {
-    "prefix": 8, "word_family": 8, "root": 12, "suffix": 8,
-    "spelling": 8, "phonetic": 8, "context": 8, "collocation": 8,
+    "prefix": 8,
+    "word_family": 8,
+    "root": 12,
+    "suffix": 8,
+    "spelling": 8,
+    "phonetic": 8,
+    "context": 8,
+    "collocation": 8,
 }
 
 NETWORK_CATEGORIES = (
@@ -1381,7 +1455,10 @@ RELATION_ALLOWED_SUBTYPES = {
 
 
 def generate_network_relations(
-    word: str, category: str | None = None, excluded_words=None, limit: int | None = None
+    word: str,
+    category: str | None = None,
+    excluded_words=None,
+    limit: int | None = None,
 ) -> dict:
     requested = (category,) if category else NETWORK_CATEGORIES
     output = {}
@@ -1395,7 +1472,11 @@ def generate_network_relations(
             "Use Traditional Chinese. An empty items array is valid when no reliable candidate exists. "
             f"Category contract: {RELATION_CONTRACTS[relation_type]}. "
             f"Allowed subtypes: {sorted(RELATION_ALLOWED_SUBTYPES[relation_type])}. "
-            + ("For root, include useful breadth across genuine scrib-/script- forms when applicable; distinguish spelling variants from unrelated lookalikes. " if relation_type == "root" else ""),
+            + (
+                "For root, include useful breadth across genuine scrib-/script- forms when applicable; distinguish spelling variants from unrelated lookalikes. "
+                if relation_type == "root"
+                else ""
+            ),
             f"Source word: {word}. Relation category: {relation_type}. "
             f"Exclude already stored candidates: {', '.join(sorted(excluded)) or 'none'}.",
             f"vocabulary_network_{relation_type}",
@@ -1498,8 +1579,7 @@ def get_vocabulary_relations(payload: RelationInput) -> dict:
             (key, category),
         ).fetchone()
     needs_generation = (
-        generation is None
-        or generation["generation_version"] < generation_version
+        generation is None or generation["generation_version"] < generation_version
     )
     if (
         generation
@@ -1532,7 +1612,9 @@ def get_vocabulary_relations(payload: RelationInput) -> dict:
                 ).fetchone()
             if generation and generation["generation_version"] < generation_version:
                 needs_generation = True
-            elif generation and generation["status"] in {"completed", "partial"} and rows:
+            elif (
+                generation and generation["status"] in {"completed", "partial"} and rows
+            ):
                 needs_generation = False
             elif generation and generation["status"] in {"completed_empty", "partial"}:
                 generated_at = datetime.fromisoformat(generation["generated_at"])
@@ -1563,7 +1645,10 @@ def get_vocabulary_relations(payload: RelationInput) -> dict:
                             1, RELATION_CATEGORY_LIMITS[category] - len(existing_words)
                         )
                         generated = generate_network_relations(
-                            word, category, excluded_words=existing_words, limit=remaining
+                            word,
+                            category,
+                            excluded_words=existing_words,
+                            limit=remaining,
                         )[category]
                     else:
                         generated = generate_network_relations(word, category)[category]
@@ -1626,7 +1711,13 @@ def get_vocabulary_relations(payload: RelationInput) -> dict:
                         "INSERT INTO relation_generations(word_key,category,status,generated_at,retry_after,error,generation_version) "
                         "VALUES(?,?,?,?,NULL,NULL,?) ON CONFLICT(word_key,category) DO UPDATE SET "
                         "status=excluded.status,generated_at=excluded.generated_at,retry_after=NULL,error=NULL,generation_version=excluded.generation_version",
-                        (key, category, generation_status, now.isoformat(), generation_version),
+                        (
+                            key,
+                            category,
+                            generation_status,
+                            now.isoformat(),
+                            generation_version,
+                        ),
                     )
                 rows = fetch_rows()
     relations = [relation_payload(row) for row in rows]

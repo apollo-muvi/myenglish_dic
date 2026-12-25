@@ -142,7 +142,8 @@ function speak(text, accent) {
 
 function renderEntry(data) {
   const entry = data.entry;
-  const examples = entry.examples.map((item) => `<li class="example"><div class="example-top"><span class="tense">${escapeHTML(item.tense)}</span><button class="audio-button" type="button" data-speak="${escapeHTML(item.sentence)}" data-accent="us" aria-label="播放例句">▶ 播放</button></div><p>${linkWords(item.sentence)}</p><div class="translation">${escapeHTML(item.translation_zh)}</div><small class="usage">${escapeHTML(item.usage_note)}</small></li>`).join("");
+  const verifiedExamples = (entry.examples || []).filter((item) => item.validation?.status === "PASS");
+  const examples = verifiedExamples.map((item) => `<li class="example"><div class="example-top"><span class="tense">${escapeHTML(item.tense)}</span><button class="audio-button" type="button" data-speak="${escapeHTML(item.sentence)}" data-accent="us" aria-label="播放例句">▶ 播放</button></div><p>${linkWords(item.sentence)}</p><div class="translation">${escapeHTML(item.translation_zh)}</div><small class="usage">${escapeHTML(item.usage_note)}</small></li>`).join("") || '<li class="example">暫無已驗證例句。</li>';
   const similar = data.similar_spelling.length
     ? `<div class="word-chips">${data.similar_spelling.map((word) => `<button class="word-chip" type="button" data-word="${escapeHTML(word)}">${escapeHTML(word)}</button>`).join("")}</div>`
     : `<p class="empty-similar">目前沒有找到拼字相近的常用單字。</p>`;
@@ -192,7 +193,8 @@ function renderEntry(data) {
       item.append(definitionZh);
       const senseExamples = document.createElement("ol");
       senseExamples.className = "examples";
-      (sense.examples || []).forEach((example) => {
+      const verifiedSenseExamples = (sense.examples || []).filter((example) => example.validation?.status === "PASS");
+      verifiedSenseExamples.forEach((example) => {
         const li = document.createElement("li");
         li.className = "example";
         const tense = document.createElement("span");
@@ -220,6 +222,12 @@ function renderEntry(data) {
         li.append(top, sentence, translation, note);
         senseExamples.append(li);
       });
+      if (!verifiedSenseExamples.length) {
+        const empty = document.createElement("li");
+        empty.className = "example";
+        empty.textContent = "暫無已驗證例句。";
+        senseExamples.append(empty);
+      }
       item.append(senseExamples);
       section.append(item);
     });
