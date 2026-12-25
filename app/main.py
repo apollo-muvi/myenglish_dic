@@ -901,6 +901,76 @@ def request_model_json(system_prompt: str, user_prompt: str, operation: str) -> 
     return result
 
 
+def allowed_target_forms(word: str) -> set[str]:
+    lemma = word.casefold()
+    forms = {lemma}
+    if lemma.endswith("e"):
+        forms.update({lemma + "d", lemma + "s"})
+    else:
+        forms.update({lemma + "ed", lemma + "d", lemma + "s"})
+    forms.add(lemma + "es")
+    if lemma.endswith("y") and len(lemma) > 1:
+        forms.update({lemma[:-1] + "ies", lemma[:-1] + "ied"})
+    if lemma.endswith("ie"):
+        forms.add(lemma[:-2] + "ying")
+    if len(lemma) > 1 and lemma[-1] not in "aeiouwxy" and lemma[-2] in "aeiou":
+        forms.update({lemma + lemma[-1] + "ed", lemma + lemma[-1] + "ing"})
+    irregular = {
+        "be": {"am", "is", "are", "was", "were", "been", "being"},
+        "begin": {"began", "begun", "beginning"},
+        "break": {"broke", "broken", "breaking"},
+        "bring": {"brought", "bringing"},
+        "build": {"built", "building"},
+        "buy": {"bought", "buying"},
+        "catch": {"caught", "catching"},
+        "choose": {"chose", "chosen", "choosing"},
+        "come": {"came", "coming"},
+        "do": {"does", "did", "done", "doing"},
+        "drink": {"drank", "drunk", "drinking"},
+        "drive": {"drove", "driven", "driving"},
+        "eat": {"ate", "eaten", "eating"},
+        "fall": {"fell", "fallen", "falling"},
+        "feel": {"felt", "feeling"},
+        "find": {"found", "finding"},
+        "fly": {"flew", "flown", "flying"},
+        "forget": {"forgot", "forgotten", "forgetting"},
+        "get": {"got", "gotten", "getting"},
+        "give": {"gave", "given", "giving"},
+        "go": {"goes", "went", "gone", "going"},
+        "grow": {"grew", "grown", "growing"},
+        "have": {"has", "had", "having"},
+        "hold": {"held", "holding"},
+        "know": {"knew", "known", "knowing"},
+        "leave": {"left", "leaving"},
+        "lose": {"lost", "losing"},
+        "make": {"made", "making"},
+        "meet": {"met", "meeting"},
+        "pay": {"paid", "paying"},
+        "read": {"reads", "reading"},
+        "run": {"ran", "run", "running"},
+        "say": {"says", "said", "saying"},
+        "see": {"saw", "seen", "seeing"},
+        "sell": {"sold", "selling"},
+        "send": {"sent", "sending"},
+        "show": {"showed", "shown", "showing"},
+        "sit": {"sat", "sitting"},
+        "speak": {"spoke", "spoken", "speaking"},
+        "spend": {"spent", "spending"},
+        "stand": {"stood", "standing"},
+        "swim": {"swam", "swum", "swimming"},
+        "take": {"took", "taken", "taking"},
+        "teach": {"taught", "teaching"},
+        "tell": {"told", "telling"},
+        "think": {"thought", "thinking"},
+        "understand": {"understood", "understanding"},
+        "wear": {"wore", "worn", "wearing"},
+        "win": {"won", "winning"},
+        "write": {"wrote", "written", "writing"},
+    }
+    forms.update(irregular.get(lemma, set()))
+    return forms
+
+
 def example_passes_publication_gate(
     word: str, target_pos: str, example: dict, decision: dict
 ) -> bool:
@@ -923,25 +993,8 @@ def example_passes_publication_gate(
         or start < 0
         or end <= start
         or sentence[start:end] != surface
+        or surface.casefold() not in allowed_target_forms(word)
     ):
-        return False
-    normalized_word = word.casefold()
-    normalized_surface = surface.casefold()
-    allowed_forms = {
-        normalized_word,
-        normalized_word + "s",
-        normalized_word + "es",
-        normalized_word + "d",
-        normalized_word + "ed",
-    }
-    if normalized_word.endswith("e"):
-        allowed_forms.add(normalized_word + "d")
-        allowed_forms.add(normalized_word + "s")
-    if normalized_word.endswith("y") and len(normalized_word) > 1:
-        allowed_forms.update(
-            {normalized_word[:-1] + "ies", normalized_word[:-1] + "ied"}
-        )
-    if normalized_surface not in allowed_forms:
         return False
     actual_pos = decision.get("actual_pos")
     grammatical_role = decision.get("grammatical_role")

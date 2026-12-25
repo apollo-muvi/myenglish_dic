@@ -229,6 +229,9 @@ class VocabularyNetworkPersistenceTests(unittest.TestCase):
             )
         )
 
+        self.assertIn("written", main.allowed_target_forms("write"))
+        self.assertIn("stopped", main.allowed_target_forms("stop"))
+
     def test_daily_limit_is_atomic_and_preserves_existing_usage(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             with (

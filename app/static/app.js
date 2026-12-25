@@ -143,7 +143,7 @@ function speak(text, accent) {
 function renderEntry(data) {
   const entry = data.entry;
   const verifiedExamples = (entry.examples || []).filter((item) => item.validation?.status === "PASS");
-  const examples = verifiedExamples.map((item) => `<li class="example"><div class="example-top"><span class="tense">${escapeHTML(item.tense)}</span><button class="audio-button" type="button" data-speak="${escapeHTML(item.sentence)}" data-accent="us" aria-label="播放例句">▶ 播放</button></div><p>${linkWords(item.sentence)}</p><div class="translation">${escapeHTML(item.translation_zh)}</div><small class="usage">${escapeHTML(item.usage_note)}</small></li>`).join("") || '<li class="example">暫無已驗證例句。</li>';
+  const examples = verifiedExamples.map((item) => `<li class="example"><div class="example-top"><span class="tense">${escapeHTML(item.tense || item.clause_analysis?.tense || "")}</span><button class="audio-button" type="button" data-speak="${escapeHTML(item.sentence)}" data-accent="us" aria-label="播放例句">▶ 播放</button></div><p>${linkWords(item.sentence)}</p><div class="translation">${escapeHTML(item.translation_zh)}</div><small class="usage">${escapeHTML(item.usage_note)}</small>${item.clause_analysis ? `<small class="usage">子句拆解：${escapeHTML(item.clause_analysis.verb_phrase || "")} · ${escapeHTML(item.clause_analysis.tense || "時態未知")} · ${escapeHTML(item.clause_analysis.voice || "語態未知")}</small>` : ""}</li>`).join("") || '<li class="example">暫無已驗證例句。</li>';
   const similar = data.similar_spelling.length
     ? `<div class="word-chips">${data.similar_spelling.map((word) => `<button class="word-chip" type="button" data-word="${escapeHTML(word)}">${escapeHTML(word)}</button>`).join("")}</div>`
     : `<p class="empty-similar">目前沒有找到拼字相近的常用單字。</p>`;
@@ -220,6 +220,14 @@ function renderEntry(data) {
         note.className = "usage";
         note.textContent = example.usage_note;
         li.append(top, sentence, translation, note);
+        if (example.clause_analysis) {
+          const clause = document.createElement("small");
+          clause.className = "usage";
+          clause.textContent = "子句拆解：" + (example.clause_analysis.verb_phrase || "") +
+            " · " + (example.clause_analysis.tense || "時態未知") +
+            " · " + (example.clause_analysis.voice || "語態未知");
+          li.append(clause);
+        }
         senseExamples.append(li);
       });
       if (!verifiedSenseExamples.length) {
