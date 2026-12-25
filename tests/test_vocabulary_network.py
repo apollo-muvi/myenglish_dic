@@ -211,6 +211,24 @@ class VocabularyNetworkPersistenceTests(unittest.TestCase):
         self.assertEqual(entry["senses"][1]["examples"], [])
         self.assertEqual(entry["examples"], [])
 
+    def test_adjective_example_is_withheld_when_reviewer_pos_is_verb(self):
+        example = {
+            "sentence": "They celebrated the result.",
+            "translation_zh": "他們讚揚了結果。",
+            "usage_note": "target role",
+            "target": {"surface": "celebrated", "start": 5, "end": 14},
+        }
+        decision = {
+            "status": "PASS",
+            "actual_pos": "verb",
+            "grammatical_role": "finite_verb",
+        }
+        self.assertFalse(
+            main.example_passes_publication_gate(
+                "celebrated", "adjective", example, decision
+            )
+        )
+
     def test_daily_limit_is_atomic_and_preserves_existing_usage(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             with (

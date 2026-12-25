@@ -901,6 +901,59 @@ def request_model_json(system_prompt: str, user_prompt: str, operation: str) -> 
     return result
 
 
+def example_passes_publication_gate(
+    word: str, target_pos: str, example: dict, decision: dict
+) -> bool:
+    required = ("sentence", "translation_zh", "usage_note")
+    if any(
+        not isinstance(example.get(key), str) or not example[key].strip()
+        for key in required
+    ):
+        return False
+    target = example.get("target")
+    if not isinstance(target, dict):
+        return False
+    surface, start, end = target.get("surface"), target.get("start"), target.get("end")
+    sentence = example["sentence"]
+    if (
+        not isinstance(surface, str)
+        or not surface
+        or not isinstance(start, int)
+        or not isinstance(end, int)
+        or start < 0
+        or end <= start
+        or sentence[start:end] != surface
+    ):
+        return False
+    normalized_word = word.casefold()
+    normalized_surface = surface.casefold()
+    allowed_forms = {
+        normalized_word,
+        normalized_word + "s",
+        normalized_word + "es",
+        normalized_word + "d",
+        normalized_word + "ed",
+    }
+    if normalized_word.endswith("e"):
+        allowed_forms.add(normalized_word + "d")
+        allowed_forms.add(normalized_word + "s")
+    if normalized_word.endswith("y") and len(normalized_word) > 1:
+        allowed_forms.update(
+            {normalized_word[:-1] + "ies", normalized_word[:-1] + "ied"}
+        )
+    if normalized_surface not in allowed_forms:
+        return False
+    actual_pos = decision.get("actual_pos")
+    grammatical_role = decision.get("grammatical_role")
+    return (
+        decision.get("status") == "PASS"
+        and isinstance(actual_pos, str)
+        and actual_pos.strip().casefold() == target_pos.strip().casefold()
+        and isinstance(grammatical_role, str)
+        and bool(grammatical_role.strip())
+    )
+
+
 def lookup_with_model(word: str) -> dict:
     result = request_model_json(
         "Create an accurate English learner dictionary entry for a Taiwanese learner. Return JSON with "
@@ -1046,12 +1099,19 @@ def lookup_with_model(word: str) -> dict:
                                 ],
                                 "review_source": "independent_model",
                             }
-                            if status == "PASS":
-                                example["actual_pos"] = decision.get("actual_pos")
-                                example["grammatical_role"] = decision.get(
+                            if example_passes_publication_gate(
+                                word, sense["part_of_speech"], example, decision
+                            ):
+                                example["actual_pos"] = decision["actual_pos"]
+                                example["grammatical_role"] = decision[
                                     "grammatical_role"
-                                )
+                                ]
                                 approved.append(example)
+                            else:
+                                example["validation"]["status"] = "REVIEW"
+                                example["validation"]["issues"].append(
+                                    "programmatic_publication_gate_failed"
+                                )
                         sense["examples"] = approved
                 except HTTPException:
                     for sense in valid_senses:
