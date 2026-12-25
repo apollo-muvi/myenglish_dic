@@ -208,8 +208,8 @@ class VocabularyNetworkPersistenceTests(unittest.TestCase):
         self.assertEqual(entry["part_of_speech"], "noun; verb")
         self.assertEqual(len(entry["senses"]), 2)
         self.assertEqual(entry["senses"][0]["pronunciation_uk"], "/ˈkɒntrækt/")
-        self.assertEqual(entry["senses"][1]["examples"][0]["sentence"], "V0")
-        self.assertEqual(entry["examples"][0]["sentence"], "N0")
+        self.assertEqual(entry["senses"][1]["examples"], [])
+        self.assertEqual(entry["examples"], [])
 
     def test_daily_limit_is_atomic_and_preserves_existing_usage(self):
         with tempfile.TemporaryDirectory() as temp_dir:
