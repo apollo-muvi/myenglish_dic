@@ -216,7 +216,7 @@ class VocabularyNetworkPersistenceTests(unittest.TestCase):
             "sentence": "They celebrated the result.",
             "translation_zh": "他們讚揚了結果。",
             "usage_note": "target role",
-            "target": {"surface": "celebrated", "start": 5, "end": 14},
+            "target": {"surface": "celebrated", "start": 5, "end": 15},
         }
         decision = {
             "status": "PASS",
